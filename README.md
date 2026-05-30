@@ -9,6 +9,7 @@ A robust, memory-efficient bash script for backing up WordPress sites. It perfor
 - **Smart Cleanup**: Only deletes local backup files *after* verifying that the remote upload was successful and file sizes match perfectly.
 - **Automated Rotation**: Maintains a rolling window of backups on your cloud storage (e.g., keeps the newest 30 backups and automatically deletes older ones).
 - **Email Notifications**: Built-in SMTP support using Python 3 (no heavy `postfix` or `sendmail` setup required). Sends success/failure alerts with the run log directly to your inbox.
+- **Interactive Restore Wizard**: Includes a companion `restore.sh` script that lists available Google Drive backups and walks you through restoring your database, files, or both with a few keystrokes.
 
 ## 📋 Prerequisites
 
@@ -37,17 +38,19 @@ rclone config
 * Select `drive` for Google Drive.
 * Follow the OAuth browser authentication steps.
 
-### 2. Download and Configure the Script
-Download `backup.sh` to your server and make it executable:
+### 2. Download and Configure the Scripts
+Download both `backup.sh` and `restore.sh` to your server and make them executable:
 ```bash
 mkdir -p ~/scripts ~/logs ~/backups
 curl -o ~/scripts/backup.sh https://raw.githubusercontent.com/mrj0b/wp-backup/main/backup.sh
-chmod +x ~/scripts/backup.sh
+curl -o ~/scripts/restore.sh https://raw.githubusercontent.com/mrj0b/wp-backup/main/restore.sh
+chmod +x ~/scripts/*.sh
 ```
 
-Open the script in your preferred editor (like `nano`) and update the `CONFIGURATION` section at the top:
+Open the scripts in your preferred editor (like `nano`) and update the `CONFIGURATION` section at the top of both files to match your environment:
 ```bash
 nano ~/scripts/backup.sh
+nano ~/scripts/restore.sh
 ```
 
 **Key variables to change:**
@@ -87,6 +90,15 @@ Add this line to run the backup every day at 3:00 AM:
 ```cron
 0 3 * * * /path/to/your/scripts/backup.sh >> /path/to/your/logs/backup-cron.log 2>&1
 ```
+
+### 6. How to Restore a Backup
+If you ever need to restore your site, simply run the interactive restore script:
+```bash
+~/scripts/restore.sh
+```
+The script will connect to your Google Drive, fetch a list of all available backups sorted by date, and ask you:
+1. Which date you want to restore.
+2. Whether you want to restore the Database, Files (`wp-content`), or Both.
 
 ## 📂 Backup Structure
 
