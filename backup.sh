@@ -147,6 +147,12 @@ upload_to_drive() {
         --log-level INFO \
         --stats-one-line \
         2>&1 | tee -a "${LOG_FILE}" "${CURRENT_RUN_LOG}"
+    local rc
+    rc=$?
+
+    if [[ $rc -ne 0 ]]; then
+        return $rc
+    fi
 
     log "Upload complete"
 }
@@ -211,7 +217,7 @@ rotate_remote() {
     log "Checking backup rotation (max: ${MAX_BACKUPS})"
 
     local folders
-    folders=$(rclone lsf "${RCLONE_REMOTE}:${REMOTE_FOLDER}" --dirs-only 2>/dev/null | sort)
+    folders=$(rclone lsf "${RCLONE_REMOTE}:${REMOTE_FOLDER}" --dirs-only 2>/dev/null | sort || true)
     local count
     count=$(echo "${folders}" | grep -c . || true)
 
