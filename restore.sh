@@ -11,9 +11,7 @@ set -e
 # CONFIGURATION — Must match backup.sh
 # =============================================================================
 
-# MariaDB credentials
-DB_USER="CHANGE_ME"
-DB_PASS="CHANGE_ME"
+# Database Name (Credentials should be in ~/.my.cnf)
 DB_NAME="CHANGE_ME"
 
 # General settings
@@ -130,7 +128,7 @@ if [[ "$RESTORE_DB" == "true" ]]; then
     fi
     
     echo "Importing database..."
-    gunzip -c "${TEMP_RESTORE_DIR}/${DB_FILE}" | ${DB_CMD} -u "${DB_USER}" -p"${DB_PASS}" "${DB_NAME}"
+    gunzip -c "${TEMP_RESTORE_DIR}/${DB_FILE}" | ${DB_CMD} "${DB_NAME}"
     echo "Database restored successfully!"
 fi
 

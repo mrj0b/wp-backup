@@ -54,7 +54,7 @@ nano ~/scripts/restore.sh
 ```
 
 **Key variables to change:**
-* `DB_USER`, `DB_PASS`, `DB_NAME`: Your WordPress database credentials.
+* `DB_NAME`: Your WordPress database name (credentials should be stored in `~/.my.cnf`).
 * `SITE_NAME`: A name used for the backup filenames.
 * `SITE_PATH`: The absolute path to your WordPress `public` folder.
 * `RCLONE_REMOTE`: The name of the remote you created in step 1 (e.g., `gdrive`).

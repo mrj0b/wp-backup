@@ -13,9 +13,7 @@ set -euo pipefail
 # CONFIGURATION — Edit these variables
 # =============================================================================
 
-# MariaDB credentials
-DB_USER="CHANGE_ME"
-DB_PASS="CHANGE_ME"
+# Database Name (Credentials should be in ~/.my.cnf)
 DB_NAME="CHANGE_ME"
 
 # General settings
@@ -110,8 +108,6 @@ backup_database() {
     log "Starting database backup: ${DB_NAME}"
 
     mariadb-dump \
-        -u "${DB_USER}" \
-        -p"${DB_PASS}" \
         --single-transaction \
         --quick \
         --routines \
