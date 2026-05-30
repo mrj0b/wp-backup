@@ -41,7 +41,7 @@ rclone config
 Download `backup.sh` to your server and make it executable:
 ```bash
 mkdir -p ~/scripts ~/logs ~/backups
-curl -o ~/scripts/backup.sh https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_REPO/main/backup.sh
+curl -o ~/scripts/backup.sh https://raw.githubusercontent.com/mrj0b/wp-backup/main/backup.sh
 chmod +x ~/scripts/backup.sh
 ```
 
