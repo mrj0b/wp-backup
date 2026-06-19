@@ -8,24 +8,24 @@
 set -e
 
 # =============================================================================
-# CONFIGURATION — Must match backup.sh
+# CONFIGURATION — Load from file
 # =============================================================================
 
-# Database Name (Credentials should be in ~/.my.cnf)
-DB_NAME="CHANGE_ME"
+if [[ -z "${1:-}" ]]; then
+    echo "Usage: $0 <path-to-config-file>"
+    echo "Example: $0 /path/to/site1.conf"
+    exit 1
+fi
 
-# General settings
-SITE_NAME="mywebsite"
+if [[ ! -f "$1" ]]; then
+    echo "[ERROR] Configuration file not found: $1"
+    exit 1
+fi
 
-# Site path (where wp-content lives)
-SITE_PATH="/path/to/your/wordpress/public"
-
-# Google Drive rclone remote name
-RCLONE_REMOTE="gdrive"
-REMOTE_FOLDER="my-backups"
+source "$1"
 
 # Local temp directory for downloading backups before restore
-TEMP_RESTORE_DIR="/tmp/wp_restore"
+TEMP_RESTORE_DIR="/tmp/wp_restore_${SITE_NAME}"
 
 # =============================================================================
 # DO NOT EDIT BELOW THIS LINE
@@ -128,7 +128,9 @@ if [[ "$RESTORE_DB" == "true" ]]; then
     fi
     
     echo "Importing database..."
-    gunzip -c "${TEMP_RESTORE_DIR}/${DB_FILE}" | ${DB_CMD} "${DB_NAME}"
+    export MYSQL_PWD="${DB_PASS}"
+    gunzip -c "${TEMP_RESTORE_DIR}/${DB_FILE}" | ${DB_CMD} -h "${DB_HOST}" -u "${DB_USER}" "${DB_NAME}"
+    unset MYSQL_PWD
     echo "Database restored successfully!"
 fi
 

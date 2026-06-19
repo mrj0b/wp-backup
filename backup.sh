@@ -10,35 +10,21 @@
 set -euo pipefail
 
 # =============================================================================
-# CONFIGURATION — Edit these variables
+# CONFIGURATION — Load from file
 # =============================================================================
 
-# Database Name (Credentials should be in ~/.my.cnf)
-DB_NAME="CHANGE_ME"
+if [[ -z "${1:-}" ]]; then
+    echo "Usage: $0 <path-to-config-file>"
+    echo "Example: $0 /path/to/site1.conf"
+    exit 1
+fi
 
-# General settings
-SITE_NAME="mywebsite"
+if [[ ! -f "$1" ]]; then
+    echo "[ERROR] Configuration file not found: $1"
+    exit 1
+fi
 
-# Site path (wp-content directory will be backed up)
-SITE_PATH="/path/to/your/wordpress/public"
-
-# Google Drive rclone remote name (set up via: rclone config)
-RCLONE_REMOTE="gdrive"
-REMOTE_FOLDER="my-backups"
-
-# Backup settings
-MAX_BACKUPS=30
-LOCAL_BACKUP_DIR="/path/to/local/backups"
-LOG_FILE="/path/to/local/logs/backup.log"
-
-# Email notifications (SMTP)
-ENABLE_EMAIL="false"
-SMTP_SERVER="smtp.example.com"
-SMTP_PORT="587"
-SMTP_USER="user@example.com"
-SMTP_PASS="password"
-EMAIL_FROM="backup@yourdomain.com"
-EMAIL_TO="your@email.com"
+source "$1"
 
 
 
@@ -107,13 +93,17 @@ preflight() {
 backup_database() {
     log "Starting database backup: ${DB_NAME}"
 
+    export MYSQL_PWD="${DB_PASS}"
     mariadb-dump \
+        -h "${DB_HOST}" \
+        -u "${DB_USER}" \
         --single-transaction \
         --quick \
         --routines \
         --triggers \
         --events \
         "${DB_NAME}" | gzip > "${BACKUP_SUBDIR}/${DB_FILENAME}"
+    unset MYSQL_PWD
 
     local size
     size=$(du -sh "${BACKUP_SUBDIR}/${DB_FILENAME}" | cut -f1)
