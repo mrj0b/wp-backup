@@ -4,6 +4,7 @@ A robust, memory-efficient bash script for backing up WordPress sites. It perfor
 
 ## Features
 
+- **Multi-Site Support**: Easily manage backups for multiple WordPress sites on the same server using separate `.conf` files. A unified wrapper script allows scheduling them all with a single cron job.
 - **Memory Efficient**: Uses native `mariadb-dump` and `tar` instead of heavy PHP-based backup plugins, preventing out-of-memory (OOM) crashes on low-RAM servers.
 - **Automated Cloud Uploads**: Leverages `rclone` to securely upload backups to Google Drive, AWS S3, Backblaze B2, or any other supported cloud provider.
 - **Smart Cleanup**: Only deletes local backup files *after* verifying that the remote upload was successful and file sizes match perfectly.
@@ -38,30 +39,35 @@ rclone config
 * Select `drive` for Google Drive.
 * Follow the OAuth browser authentication steps.
 
-### 2. Download and Configure the Scripts
-Download both `backup.sh` and `restore.sh` to your server and make them executable:
+### 2. Download the Scripts
+Download all scripts and the configuration template to your server:
 ```bash
-mkdir -p ~/scripts ~/logs ~/backups
-curl -o ~/scripts/backup.sh https://raw.githubusercontent.com/mrj0b/wp-backup/main/backup.sh
-curl -o ~/scripts/restore.sh https://raw.githubusercontent.com/mrj0b/wp-backup/main/restore.sh
-chmod +x ~/scripts/*.sh
+mkdir -p ~/scripts/configs ~/logs ~/backups
+cd ~/scripts
+curl -O https://raw.githubusercontent.com/mrj0b/wp-backup/main/backup.sh
+curl -O https://raw.githubusercontent.com/mrj0b/wp-backup/main/restore.sh
+curl -O https://raw.githubusercontent.com/mrj0b/wp-backup/main/run-all-backups.sh
+curl -O https://raw.githubusercontent.com/mrj0b/wp-backup/main/site-template.conf
+chmod +x *.sh
 ```
 
-Open the scripts in your preferred editor (like `nano`) and update the `CONFIGURATION` section at the top of both files to match your environment:
+### 3. Create Site Configurations
+For each website you want to back up, copy the template and configure it:
 ```bash
-nano ~/scripts/backup.sh
-nano ~/scripts/restore.sh
+cp ~/scripts/site-template.conf ~/scripts/configs/site1.conf
+nano ~/scripts/configs/site1.conf
 ```
 
 **Key variables to change:**
-* `DB_NAME`: Your WordPress database name (credentials should be stored in `~/.my.cnf`).
-* `SITE_NAME`: A name used for the backup filenames.
+* **Database Credentials**: `DB_NAME`, `DB_USER`, `DB_PASS`, `DB_HOST`
+* `SITE_NAME`: A name used for the backup filenames (no spaces recommended).
 * `SITE_PATH`: The absolute path to your WordPress `public` folder.
 * `RCLONE_REMOTE`: The name of the remote you created in step 1 (e.g., `gdrive`).
-* `LOCAL_BACKUP_DIR` & `LOG_FILE`: Paths for local storage and logging.
+* `REMOTE_FOLDER`: A specific folder on your remote drive for this site (e.g., `backups-site1`).
+* `LOCAL_BACKUP_DIR` & `LOG_FILE`: Paths for local storage and logging (default locations use `${SITE_NAME}` to stay organized).
 
-### 3. (Optional) Configure Email Notifications
-To receive email alerts, update the SMTP section in the script:
+### 4. (Optional) Configure Email Notifications
+To receive email alerts, update the SMTP section in the config file:
 ```bash
 ENABLE_EMAIL="true"
 SMTP_SERVER="smtp.gmail.com"  # Example for Gmail
@@ -72,29 +78,29 @@ EMAIL_FROM="server@yourdomain.com"
 EMAIL_TO="you@yourdomain.com"
 ```
 
-### 4. Test the Script
-Run the script manually to ensure everything works:
+### 5. Test the Script
+Run the script manually to ensure everything works by passing your config file:
 ```bash
-~/scripts/backup.sh
+~/scripts/backup.sh ~/scripts/configs/site1.conf
 ```
-Check the log file (`cat ~/logs/backup.log`) and verify the files appear in your Google Drive.
+Check the log file and verify the files appear in your Google Drive.
 
-### 5. Automate with Cron
-Once tested successfully, schedule it to run automatically every day using `cron`.
+### 6. Automate with Cron (Multi-Site Support)
+Once tested successfully, schedule backups to run automatically using the `run-all-backups.sh` wrapper script. This script automatically finds all `.conf` files in your config directory and runs backups for them sequentially.
 
 Open your crontab:
 ```bash
 crontab -e
 ```
-Add this line to run the backup every day at 3:00 AM:
+Add this line to run backups for all configured sites every day at 3:00 AM:
 ```cron
-0 3 * * * /path/to/your/scripts/backup.sh >> /path/to/your/logs/backup-cron.log 2>&1
+0 3 * * * /path/to/your/scripts/run-all-backups.sh /path/to/your/scripts/configs/ > /dev/null 2>&1
 ```
 
-### 6. How to Restore a Backup
-If you ever need to restore your site, simply run the interactive restore script:
+### 7. How to Restore a Backup
+If you ever need to restore your site, simply run the interactive restore script and pass the site's configuration file:
 ```bash
-~/scripts/restore.sh
+~/scripts/restore.sh ~/scripts/configs/site1.conf
 ```
 The script will connect to your Google Drive, fetch a list of all available backups sorted by date, and ask you:
 1. Which date you want to restore.
@@ -108,14 +114,8 @@ Files generated per run:
 * `mywebsite-db-2023-10-25.sql.gz`
 * `mywebsite-files-2023-10-25.tar.gz`
 
-## Important Note on Database Passwords
-For maximum security, it is highly recommended to avoid putting your database password directly in the script. Instead, create a `~/.my.cnf` file:
-```ini
-[client]
-user=YOUR_DB_USER
-password=YOUR_DB_PASSWORD
-```
-Run `chmod 600 ~/.my.cnf` to secure it, and you can leave `DB_PASS` empty in the script.
+## Important Note on Database Security
+While you can specify your password in the `DB_PASS` variable (which is securely kept out of the system process list by exporting it directly in the script), you can still opt to use a `~/.my.cnf` file for absolute maximum security. If you use a `.my.cnf` file, you can leave the database credential variables empty in the `.conf` file.
 
 ## License
 MIT License. Feel free to use, modify, and distribute.
